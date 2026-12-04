@@ -6,38 +6,49 @@
   "author": "Maciej Winnicki <maciej.winnicki@gmail.com>",
   "license": "MIT",
   "bin": "./bin/frontail",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "dependencies": {
-    "CBuffer": "0.1.4",
-    "basic-auth-connect": "1.0.0",
+    "CBuffer": "2.2.0",
+    "basic-auth-connect": "1.1.0",
     "byline": "5.0.0",
-    "command-exists": "1.2.8",
-    "commander": "3.0.1",
-    "configstore": "4.0.0",
+    "command-exists": "1.2.9",
+    "commander": "14.0.3",
     "connect": "3.7.0",
-    "cookie": "0.1.0",
-    "cookie-parser": "1.4.5",
+    "cookie": "1.1.1",
+    "cookie-parser": "1.4.7",
     "daemon-fix41": "1.1.2",
-    "express-session": "1.15.6",
+    "express-session": "1.19.0",
     "fs-tail-stream": "1.1.0",
-    "is-docker": "1.1.0",
-    "serve-static": "1.14.1",
-    "socket.io": "3.1.2",
-    "universal-analytics": "0.4.23",
-    "untildify": "3.0.2",
-    "uuid": "3.3.2"
+    "serve-static": "2.2.1",
+    "socket.io": "4.8.4",
+    "untildify": "4.0.0"
   },
   "devDependencies": {
-    "eslint": "~6.8.0",
-    "eslint-config-airbnb-base": "~14.0.0",
-    "eslint-config-prettier": "^6.10.1",
-    "eslint-plugin-import": "~2.20.0",
-    "jsdom": "~11.12.0",
-    "mocha": "~5.2.0",
-    "pkg": "~4.4.7",
-    "should": "~3.3.2",
-    "sinon": "~1.7.3",
-    "supertest": "^3.3.0",
-    "temp": "~0.8.1"
+    "@eslint/js": "^10.0.1",
+    "@yao-pkg/pkg": "^6.26.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "jsdom": "^29.1.1",
+    "mocha": "^12.0.3",
+    "should": "^13.2.3",
+    "sinon": "^22.1.0",
+    "socket.io-client": "4.8.4",
+    "supertest": "^7.3.2",
+    "temp": "^0.9.4"
+  },
+  "overrides": {
+    "@yao-pkg/pkg": {
+      "tar": "^8.1.2"
+    },
+    "mocha": {
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.10"
+    },
+    "socket.io-client": {
+      "ws": "^8.23.1"
+    }
   },
   "scripts": {
     "lint": "eslint .",
@@ -50,28 +61,10 @@
       "web/**/*"
     ],
     "targets": [
-      "node12-alpine-x64",
-      "node12-linux-x64",
-      "node12-macos-x64",
-      "node12-windows-x64"
-    ]
-  },
-  "eslintConfig": {
-    "extends": [
-      "airbnb-base",
-      "prettier"
-    ],
-    "rules": {
-      "no-console": "off",
-      "strict": "off",
-      "implicit-arrow-linebreak": "off"
-    },
-    "env": {
-      "node": true
-    },
-    "ignorePatterns": [
-      "web/assets/tinycon.min.js",
-      "web/assets/ansi_up.js"
+      "node22-alpine-x64",
+      "node22-linux-x64",
+      "node22-macos-x64",
+      "node22-windows-x64"
     ]
   },
   "prettier": {

@@ -207,22 +207,6 @@ describe('daemonize', () => {
       ]);
     });
 
-    it('with disable usage stats', () => {
-      optionsParser.parse([
-        'node',
-        '/path/to/frontail',
-        '--disable-usage-stats',
-        'test.json',
-      ]);
-
-      daemonize('script', optionsParser);
-
-      daemon.daemon.lastCall.args[1].should.containDeep([
-        '--disable-usage-stats',
-        'test.json',
-      ]);
-    });
-
     it('with file to tail', () => {
       optionsParser.parse(['node', '/path/to/frontail', '/path/to/file']);
 
@@ -243,7 +227,7 @@ describe('daemonize', () => {
     daemonize('script', optionsParser);
 
     fs.writeFileSync.lastCall.args[0].should.be.equal('/path/to/pid');
-    fs.writeFileSync.lastCall.args[1].should.be.equal(1000);
+    fs.writeFileSync.lastCall.args[1].should.be.equal('1000');
   });
 
   it('should log to file', () => {

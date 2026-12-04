@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('fs');
-const jsdom = require('jsdom/lib/old-api.js');
+const { JSDOM } = require('jsdom');
 const events = require('events');
 
 describe('browser application', () => {
@@ -14,6 +14,7 @@ describe('browser application', () => {
       container: window.document.querySelector('.log'),
       filterInput: window.document.querySelector('#filter'),
       pauseBtn: window.document.querySelector('#pauseBtn'),
+      themeBtn: window.document.querySelector('#themeBtn'),
       topbar: window.document.querySelector('.topbar'),
       body: window.document.querySelector('body'),
     });
@@ -41,26 +42,25 @@ describe('browser application', () => {
     line.dispatchEvent(click);
   }
 
-  beforeEach((done) => {
+  beforeEach(() => {
     io = new events.EventEmitter();
     const html =
       '<title></title><body><div class="topbar"></div>' +
       '<div class="log"></div><button type="button" id="pauseBtn"></button>' +
+      '<button type="button" id="themeBtn"></button>' +
       '<input type="test" id="filter"/></body>';
     const ansiup = fs.readFileSync('./web/assets/ansi_up.js', 'utf-8');
     const src = fs.readFileSync('./web/assets/app.js', 'utf-8');
 
-    jsdom.env({
-      html,
+    ({ window } = new JSDOM(html, {
       url: 'http://localhost?filter=line.*',
-      src: [ansiup, src],
-      onload: (domWindow) => {
-        window = domWindow;
+      runScripts: 'outside-only',
+    }));
+    window.scrollTo = () => {}; // not implemented by jsdom
+    window.eval(ansiup);
+    window.eval(src);
 
-        initApp();
-        done();
-      },
-    });
+    initApp();
   });
 
   it('should show lines from socket.io', () => {
@@ -82,7 +82,7 @@ describe('browser application', () => {
     const line = window.document.querySelector('.line');
     clickOnElement(line);
 
-    line.className.should.be.equal('line-selected');
+    line.className.should.be.equal('line line-selected');
   });
 
   it('should deselect line when selected line clicked', () => {
@@ -141,14 +141,14 @@ describe('browser application', () => {
   it('should highlight line', () => {
     io.emit('options:highlightConfig', {
       lines: {
-        line: 'background: black',
+        line: 'custom-class',
       },
     });
     io.emit('line', 'line1');
 
-    const line = window.document.querySelector('.line');
-    line.parentNode.innerHTML.should.equal(
-      '<div class="line" style="background: black"><p class="inner-line">line1</p></div>'
+    const log = window.document.querySelector('.log');
+    log.innerHTML.should.equal(
+      '<div class="custom-class"><p class="inner-line">line1</p></div>'
     );
   });
 
@@ -219,7 +219,7 @@ describe('browser application', () => {
     btn.className.should.containEql('play');
     const log = window.document.querySelector('.log');
     log.childNodes.length.should.be.equal(2);
-    log.lastChild.textContent.should.be.equal('==> SKIPPED: 2 <==');
+    log.lastChild.textContent.should.be.equal('SKIPPED: 2');
   });
 
   it('should play', () => {
@@ -230,7 +230,7 @@ describe('browser application', () => {
     io.emit('line', 'line1');
     const log = window.document.querySelector('.log');
     log.childNodes.length.should.be.equal(1);
-    log.lastChild.textContent.should.be.equal('==> SKIPPED: 1 <==');
+    log.lastChild.textContent.should.be.equal('SKIPPED: 1');
     btn.className.should.containEql('play');
     btn.dispatchEvent(event);
     io.emit('line', 'line2');

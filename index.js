@@ -12,7 +12,6 @@ const connectBuilder = require('./lib/connect_builder');
 const program = require('./lib/options_parser');
 const serverBuilder = require('./lib/server_builder');
 const daemonize = require('./lib/daemonize');
-const usageStats = require('./lib/stats');
 
 /**
  * Parse args
@@ -22,25 +21,19 @@ if (program.args.length === 0) {
   console.error('Arguments needed, use --help');
   process.exit();
 }
-
-/**
- * Init usage statistics
- */
-const stats = usageStats(!program.disableUsageStats, program);
-stats.track('runtime', 'init');
-stats.time('runtime', 'runtime');
+const options = program.opts();
 
 /**
  * Validate params
  */
-const doAuthorization = !!(program.user && program.password);
-const doSecure = !!(program.key && program.certificate);
+const doAuthorization = !!(options.user && options.password);
+const doSecure = !!(options.key && options.certificate);
 const sessionSecret = String(+new Date()) + Math.random();
 const files = program.args.join(' ');
 const filesNamespace = crypto.createHash('md5').update(files).digest('hex');
-const urlPath = program.urlPath.replace(/\/$/, ''); // remove trailing slash
+const urlPath = options.urlPath.replace(/\/$/, ''); // remove trailing slash
 
-if (program.daemonize) {
+if (options.daemonize) {
   daemonize(__filename, program, {
     doAuthorization,
     doSecure,
@@ -51,8 +44,9 @@ if (program.daemonize) {
    */
   const appBuilder = connectBuilder(urlPath);
   if (doAuthorization) {
+    // authorize first, so that only authenticated users get a session cookie
+    appBuilder.authorize(options.user, options.password);
     appBuilder.session(sessionSecret);
-    appBuilder.authorize(program.user, program.password);
   }
   appBuilder
     .static(path.join(__dirname, 'web', 'assets'))
@@ -60,17 +54,17 @@ if (program.daemonize) {
       path.join(__dirname, 'web', 'index.html'),
       files,
       filesNamespace,
-      program.theme
+      options.theme
     );
 
   const builder = serverBuilder();
   if (doSecure) {
-    builder.secure(program.key, program.certificate);
+    builder.secure(options.key, options.certificate);
   }
   const server = builder
     .use(appBuilder.build())
-    .port(program.port)
-    .host(program.host)
+    .port(options.port)
+    .host(options.host)
     .build();
 
   /**
@@ -78,15 +72,17 @@ if (program.daemonize) {
    */
   const io = new Server({ path: `${urlPath}/socket.io` });
   io.attach(server);
+  const filesSocket = io.of(`/${filesNamespace}`);
 
   if (doAuthorization) {
-    io.use((socket, next) => {
+    // middleware has to be set on the namespace, io.use() only guards "/"
+    filesSocket.use((socket, next) => {
       const handshakeData = socket.request;
       if (handshakeData.headers.cookie) {
         const cookies = cookie.parse(handshakeData.headers.cookie);
         const sessionIdEncoded = cookies['connect.sid'];
         if (!sessionIdEncoded) {
-          return next(new Error('Session cookie not provided'), false);
+          return next(new Error('Session cookie not provided'));
         }
         const sessionId = cookieParser.signedCookie(
           sessionIdEncoded,
@@ -95,10 +91,10 @@ if (program.daemonize) {
         if (sessionId) {
           return next(null);
         }
-        return next(new Error('Invalid cookie'), false);
+        return next(new Error('Invalid cookie'));
       }
 
-      return next(new Error('No cookie in header'), false);
+      return next(new Error('No cookie in header'));
     });
   }
 
@@ -106,13 +102,13 @@ if (program.daemonize) {
    * Setup UI highlights
    */
   let highlightConfig;
-  if (program.uiHighlight) {
+  if (options.uiHighlight) {
     let presetPath;
 
-    if (!program.uiHighlightPreset) {
+    if (!options.uiHighlightPreset) {
       presetPath = path.join(__dirname, 'preset', 'default.json');
     } else {
-      presetPath = path.resolve(untildify(program.uiHighlightPreset));
+      presetPath = path.resolve(untildify(options.uiHighlightPreset));
     }
 
     if (fs.existsSync(presetPath)) {
@@ -126,21 +122,21 @@ if (program.daemonize) {
    * When connected send starting data
    */
   const tailer = tail(program.args, {
-    buffer: program.number,
+    buffer: options.number,
   });
 
-  const filesSocket = io.of(`/${filesNamespace}`).on('connection', (socket) => {
-    socket.emit('options:lines', program.lines);
+  filesSocket.on('connection', (socket) => {
+    socket.emit('options:lines', options.lines);
 
-    if (program.uiHideTopbar) {
+    if (options.uiHideTopbar) {
       socket.emit('options:hide-topbar');
     }
 
-    if (!program.uiIndent) {
+    if (!options.uiIndent) {
       socket.emit('options:no-indent');
     }
 
-    if (program.uiHighlight) {
+    if (options.uiHighlight) {
       socket.emit('options:highlightConfig', highlightConfig);
     }
 
@@ -156,15 +152,11 @@ if (program.daemonize) {
     filesSocket.emit('line', line);
   });
 
-  stats.track('runtime', 'started');
-
   /**
    * Handle signals
    */
   const cleanExit = () => {
-    stats.timeEnd('runtime', 'runtime', () => {
-      process.exit();
-    });
+    process.exit();
   };
   process.on('SIGINT', cleanExit);
   process.on('SIGTERM', cleanExit);

@@ -1,8 +1,8 @@
-FROM node:12-buster-slim
+FROM node:24-slim
 
 WORKDIR /frontail
 ADD . .
-RUN npm install --production
+RUN npm ci --omit=dev
 
 ENTRYPOINT ["/frontail/docker-entrypoint.sh"]
 EXPOSE 9001

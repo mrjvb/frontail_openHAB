@@ -131,7 +131,7 @@ window.App = (function app(window, document) {
     var _filterValueFromURL = _url.searchParams.get('filter');
     if (typeof _filterValueFromURL !== 'undefined' && _filterValueFromURL !== null) {
       _filterValue = _filterValueFromURL;
-      filterInput.value = _filterValue; // eslint-disable-line
+      filterInput.value = _filterValue;
     }
   };
 
@@ -380,8 +380,8 @@ window.App = (function app(window, document) {
       p.className = 'inner-line';
 
       // convert ansi color codes to html && escape HTML tags
-      data = ansi_up.escape_for_html(data); // eslint-disable-line
-      data = ansi_up.ansi_to_html(data); // eslint-disable-line
+      data = ansi_up.escape_for_html(data);
+      data = ansi_up.ansi_to_html(data);
       p.innerHTML = _highlightWord(data);
 
       div.className = 'line';
